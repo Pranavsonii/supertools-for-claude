@@ -11,7 +11,7 @@ when the API shape doesn't match. All selectors / endpoints live in `src/selecto
 ## 0. Setup
 - [x] Git repo (`main` = MVP baseline)
 - [x] Vite + TypeScript project, MV3 manifest, build script (IIFE content scripts, ES module background)
-- [x] Unit tests for the pure logic (parsing, branch path, DOM↔API mapping, titles, jump estimate, pin status, usage, todo extraction, collapse state, backup merge) — 43 passing
+- [x] Unit tests for the pure logic (parsing, branch path, DOM↔API mapping, titles, jump estimate, pin status, usage, todo extraction, collapse state, backup merge) — 64 passing
 - [x] Work directly on `main` (no feature branches)
 
 ## 1. Conversation data layer
@@ -186,27 +186,41 @@ If something doesn't match, fix the selector / field name in `src/selectors.ts` 
 - [ ] Delete the local `backup/before-author-fix` branch (old history with the company email, never pushed)
 - [x] Extension icons: `public/icons/` made from `docs/media/logo.png` (the 128 px one has 16 px clear on each side, as the store asks)
 - [~] Export / import pins + todos as JSON (⚙ settings → Backup), merge by id: what's already here wins, broken items skipped, newer-version files refused — tests in `tests/backup.test.ts`
-- [ ] Sync across devices: Google sign-in (chrome.identity) + Drive appDataFolder
-- [ ] Chrome Web Store listing (screenshots, privacy text: local-only, no analytics)
+- [x] Chrome Web Store listing assets (screenshots, promo tile, video, privacy text) — see Roadmap → Shipping
 
-## Ideas (not decided; suggested Dec 14, 2026)
-Rough order: most useful for the least work first.
+## 10. v1.1 (Dec 21, 2026) — tested live on claude.ai
+- [x] Health check: if the answers or the action row can't be found for 10 s, the side panel says so (`src/shared/health.ts`)
+- [x] Copy todos as a Markdown checklist, per chat or all (`src/shared/checklist.ts`)
+- [x] Alt+T (Mac: Control+Shift+T): make todos from the answer in the middle of the screen; an in-page key like Alt+C, since Chrome allows only four default command keys
+- [x] Usage warning: a one-time heads-up at 90% of a limit, with the reset time; once per limit and reset period, across tabs
+- [x] Backup reminder: a dot on ⚙ and a line under Backup when the last backup (or, with none, the oldest pin / todo) is over 30 days old
+- [x] Make todos card drawn above the fold arrows
+- [~] Notes on pins and full search (shipped in 1.0; not yet re-checked live)
+- Checks: `tests/v11.test.ts`, `scripts/demo-recorder/v11test.py`
 
-Quick wins
-- [~] Notes on pins: added from the card's note button or by clicking the note; Enter saves, Shift+Enter new line, empty removes; kept in backups
-- [~] Full search: every word must appear in the title, note, whole answer or chat name; words found only deep in an answer show a snippet; matches highlighted — tests in `tests/search.test.ts`
-- [~] Copy todos as a Markdown checklist (per chat or all), to paste into Notion / GitHub / Todoist (v1.1)
-- [~] Alt+T (Mac: Control+Shift+T): make todos from the answer in the middle of the screen; an in-page key like Alt+C, since Chrome allows only four default command keys (v1.1)
-- [~] Health check: if claude.ai's markup changes and the answers or the action row can't be found for 10 s, the side panel says so (v1.1)
+## Roadmap (planned Dec 21, 2026)
+Rough order: most useful for the least work first. Every feature stays local-only, with no backend and no analytics.
 
-Bigger features
+### v1.2 — find your way around a chat
 - [ ] Chat outline: every question (and the headings in each answer) as a clickable table of contents in the side panel; pairs with folding
 - [ ] Pin a passage: select text in an answer → pin just that part, highlighted on jump
-- [ ] Prompt library: save prompts you reuse and insert them into the reply box from the panel or a shortcut
 - [ ] Code blocks tab: every code block in the chat, with language and copy, jump to where it came from
-- [ ] Export a chat (or only its pinned answers) as a Markdown file
-- [~] Usage warning: a one-time heads-up at 90% of a limit, with the reset time; once per limit and reset period, across tabs (v1.1)
 
-Shipping
-- [ ] Chrome Web Store listing (see Nice-to-have), then a "Get it" link on the showcase page and README
-- [~] Remind to export now and then: a dot on ⚙ and a line under Backup when the last backup (or, with none, the oldest pin / todo) is over 30 days old (v1.1)
+### v1.3 — reuse and take things out
+- [ ] Prompt library: save prompts you reuse and insert them into the reply box from the panel or a shortcut
+- [ ] Export a chat (or only its pinned answers) as a Markdown file
+
+### v1.4 — organise
+- [ ] Tags and folders for pins and chats, with filtering in the side panel
+- [ ] Star chats, so important ones stay at the top
+- [ ] Bulk archive / delete for pins and todos
+
+### Later
+- [ ] Side thread: ask a quick follow-up about one answer without adding it to the main chat
+- [ ] Edge (and other Chromium browsers) listing
+- [ ] Sync across devices: Google sign-in (chrome.identity) + Drive appDataFolder, opt-in
+
+### Shipping
+- [ ] Chrome Web Store listing for 1.1.0 (zip in `release/`), then a "Get it" link on the showcase page and README
+- [ ] Showcase page "What's new" entry for 1.1 (portfolio repo)
+- [ ] Update `docs/store/listing.md` with Alt+T and the v1.1 features
