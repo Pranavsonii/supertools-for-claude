@@ -94,6 +94,8 @@ export const API = {
 
 export const URLS = {
   chatPath: new RegExp(`^/chat/(${UUID})`, 'i'),
+  /** The empty new-chat page (the usage pill shows there too, before you start). */
+  newChatPath: /^\/new\/?$/,
   chatUrl: (chatId: string) => `https://claude.ai/chat/${chatId}`,
   /** Suffix claude.ai appends to document.title. */
   titleSuffix: / [-–] Claude$/,

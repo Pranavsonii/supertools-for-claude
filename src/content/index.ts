@@ -930,9 +930,12 @@ function composerRect(): DOMRect | null {
   return rect;
 }
 
+/** The pill belongs in a chat or on the new-chat page, not over a project's or another page's text box. */
+const gaugePage = () => !!state.chatId || URLS.newChatPath.test(location.pathname);
+
 function updateGauge(): void {
   const foldCtl = settings.foldButtons && state.chatId ? { all: fold.all, onToggle: toggleFoldAll } : null;
-  if (!settings.gauge && !foldCtl) return gauge.set({ usage: [] }, null);
+  if (!gaugePage() || (!settings.gauge && !foldCtl)) return gauge.set({ usage: [] }, null);
   const context =
     settings.gauge && state.conv && state.chatId === state.conv.chatId
       ? { used: estimateTokens(state.branch), window: contextWindowFor(state.conv.model) }
@@ -943,7 +946,7 @@ function updateGauge(): void {
 let usageInFlight = false;
 /** Fetch usage limits ourselves (fallback B) unless we have fresh numbers. */
 async function refreshUsage(force = false): Promise<void> {
-  if (!settings.gauge) return; // nothing shows usage: don't fetch it
+  if (!settings.gauge || !gaugePage()) return; // nothing shows usage: don't fetch it
   if (usageInFlight || (!force && Date.now() - state.usageAt < 60_000)) return;
   usageInFlight = true;
   try {
@@ -1111,6 +1114,11 @@ function checkUrl(): void {
   lastPath = location.pathname;
   const id = chatIdFromPath(location.pathname);
   if (id !== state.chatId) void onChatChange(id);
+  else {
+    // e.g. New chat → a project page: no chat either way, but the pill may now belong or not
+    updateGauge();
+    void refreshUsage();
+  }
 }
 setInterval(checkUrl, 500);
 window.addEventListener('popstate', checkUrl);

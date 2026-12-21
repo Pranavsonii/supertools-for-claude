@@ -202,6 +202,7 @@ If something doesn't match, fix the selector / field name in `src/selectors.ts` 
 Rough order: most useful for the least work first. Every feature stays local-only, with no backend and no analytics.
 
 ### v1.2 — find your way around a chat
+- [ ] Account usage in the side panel: show what claude.ai itself reports for the account (from `/api/organizations/{org}/usage`), nothing estimated. Every limit window it returns (5-hour, weekly, weekly per model) with % used and reset time, plus the extra fields when present (`used_dollars` / `limit_dollars` / `remaining_dollars`, `locked_reason`). Also on the usage pill's hover card. Fields seen live Dec 21, 2026: `utilization`, `utilization_precise`, `resets_at`, `limit_dollars`, `used_dollars`, `remaining_dollars`, `locked_reason`
 - [ ] Chat outline: every question (and the headings in each answer) as a clickable table of contents in the side panel; pairs with folding
 - [ ] Pin a passage: select text in an answer → pin just that part, highlighted on jump
 - [ ] Code blocks tab: every code block in the chat, with language and copy, jump to where it came from
