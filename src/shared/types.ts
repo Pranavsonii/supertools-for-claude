@@ -1,3 +1,4 @@
+import type { HealthProblem } from './health';
 import type { PinStatus } from './status';
 
 export type PinMode = 'api' | 'dom';
@@ -72,6 +73,8 @@ export interface PinStatusReport {
   type: 'pin-status';
   chatId: string | null;
   statuses: Record<string, PinStatus>;
+  /** What looks broken on the page (claude.ai changed its markup); empty when all is well. */
+  health?: HealthProblem[];
 }
 
 /** Messages sent to the background service worker. */

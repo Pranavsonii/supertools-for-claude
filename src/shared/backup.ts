@@ -170,3 +170,26 @@ export function describeMerge(r: MergeResult): string {
   if (r.skipped) msg += ` ${plural(r.skipped, 'item')} couldn't be read and ${r.skipped === 1 ? 'was' : 'were'} left out.`;
   return msg;
 }
+
+// ---------- reminder ----------
+
+/** chrome.storage.local: when the last export was made (ms). */
+export const LAST_BACKUP_KEY = 'lastBackup';
+export const BACKUP_EVERY_DAYS = 30;
+const DAY = 86_400_000;
+
+/**
+ * Time to export again? Yes when the last export is over BACKUP_EVERY_DAYS old, or there has
+ * never been one and the oldest thing saved is. Nothing saved, nothing to remind about.
+ */
+export function backupDue(lastBackup: number | undefined, oldestSaved: number | undefined, now = Date.now()): boolean {
+  if (oldestSaved === undefined) return false;
+  const since = lastBackup ?? oldestSaved;
+  return now - since > BACKUP_EVERY_DAYS * DAY;
+}
+
+export function lastBackupText(lastBackup: number | undefined, now = Date.now()): string {
+  if (!lastBackup) return 'No backup yet.';
+  const days = Math.floor((now - lastBackup) / DAY);
+  return `Last backup: ${days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`}.`;
+}

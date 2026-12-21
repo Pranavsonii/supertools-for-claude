@@ -195,9 +195,9 @@ Rough order: most useful for the least work first.
 Quick wins
 - [~] Notes on pins: added from the card's note button or by clicking the note; Enter saves, Shift+Enter new line, empty removes; kept in backups
 - [~] Full search: every word must appear in the title, note, whole answer or chat name; words found only deep in an answer show a snippet; matches highlighted — tests in `tests/search.test.ts`
-- [ ] Copy todos as a Markdown checklist (per chat or all), to paste into Notion / GitHub / Todoist
-- [ ] Alt+T: make todos from the answer in the middle of the screen
-- [ ] Health check: if claude.ai's markup changes and the action row / answers can't be found, say so in the side panel instead of failing silently
+- [~] Copy todos as a Markdown checklist (per chat or all), to paste into Notion / GitHub / Todoist (v1.1)
+- [~] Alt+T (Mac: Control+Shift+T): make todos from the answer in the middle of the screen; an in-page key like Alt+C, since Chrome allows only four default command keys (v1.1)
+- [~] Health check: if claude.ai's markup changes and the answers or the action row can't be found for 10 s, the side panel says so (v1.1)
 
 Bigger features
 - [ ] Chat outline: every question (and the headings in each answer) as a clickable table of contents in the side panel; pairs with folding
@@ -205,8 +205,8 @@ Bigger features
 - [ ] Prompt library: save prompts you reuse and insert them into the reply box from the panel or a shortcut
 - [ ] Code blocks tab: every code block in the chat, with language and copy, jump to where it came from
 - [ ] Export a chat (or only its pinned answers) as a Markdown file
-- [ ] Usage warning: a quiet heads-up in the pill when the usage limit is nearly used, with the reset time
+- [~] Usage warning: a one-time heads-up at 90% of a limit, with the reset time; once per limit and reset period, across tabs (v1.1)
 
 Shipping
 - [ ] Chrome Web Store listing (see Nice-to-have), then a "Get it" link on the showcase page and README
-- [ ] Remind to export now and then (e.g. a dot on ⚙ if the last backup is over 30 days old), since everything lives in one browser
+- [~] Remind to export now and then: a dot on ⚙ and a line under Backup when the last backup (or, with none, the oldest pin / todo) is over 30 days old (v1.1)

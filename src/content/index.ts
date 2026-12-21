@@ -24,7 +24,7 @@ import {
   type ToBackground,
   type ToContent,
 } from '../shared/types';
-import { contextWindowFor, estimateTokens, parseUsage, type UsageWindow } from '../shared/usage';
+import { contextWindowFor, estimateTokens, parseUsage, usageToWarn, USAGE_WARNED_KEY, usageWarning, warnId, type UsageWindow } from '../shared/usage';
 import { chatIdFromPath, excerptOf, formatDate, markdownToPlain, sleep, textHash, titleFromMarkdown, titleFromText } from '../shared/util';
 import { syncActionButtons } from './actionButton';
 import { TodoReview } from './todoReview';
@@ -34,7 +34,8 @@ import { applyFolds, emptyFold, expand, FoldHandles, isFolded, loadFold, onFolde
 import { estimateY, scrollTopFor, type Anchor } from './jumpmath';
 import { cleanDomText, mapDomToApi, textsMatch } from './mapping';
 import { Overlay } from './overlay';
-import { isFoldAllKey } from '../shared/keys';
+import { isFoldAllKey, isTodosKey } from '../shared/keys';
+import { HEALTH_GRACE_MS, healthProblems, type HealthProblem } from '../shared/health';
 
 interface MsgInfo {
   /** Message UUID when mapped to the API, else "dom:<hash>". */
@@ -67,6 +68,8 @@ const state = {
   convVersion: 0,
   usage: [] as UsageWindow[],
   usageAt: 0,
+  /** Problems that have lasted past the grace period (reported to the side panel). */
+  health: [] as HealthProblem[],
 };
 
 const overlay = new Overlay({
@@ -145,6 +148,19 @@ window.addEventListener(
     e.preventDefault();
     e.stopPropagation();
     toggleFoldAll();
+  },
+  true,
+);
+window.addEventListener(
+  'keydown',
+  (e) => {
+    if (!isTodosKey(e) || !state.chatId) return;
+    e.preventDefault();
+    e.stopPropagation();
+    refreshEntries();
+    const entry = entryNearestCenter();
+    if (entry) guarded('make todos', () => openTodoReview(entry.el));
+    else overlay.toast('No response in view to make todos from');
   },
   true,
 );
@@ -405,7 +421,7 @@ function report(status: Record<string, PinStatus>): void {
     lastBadge = count;
     chrome.runtime.sendMessage({ type: 'badge', count } satisfies ToBackground).catch(() => undefined);
   }
-  const msg: PinStatusReport = { type: 'pin-status', chatId: state.chatId, statuses: status };
+  const msg: PinStatusReport = { type: 'pin-status', chatId: state.chatId, statuses: status, health: state.health };
   const key = JSON.stringify(msg);
   if (key !== lastReport) {
     lastReport = key;
@@ -433,7 +449,7 @@ function renderPinned(): void {
     foldTopLimit,
   );
   overlay.setPinned(state.entries.filter((e) => pinFor(e.info)).map((e) => e.el));
-  syncActionButtons(
+  const placed = syncActionButtons(
     state.chatId ? state.entries.map((e) => ({ el: e.el, pinned: !!pinFor(e.info), folded: foldedEntry(e) })) : null,
     activeSelector,
     {
@@ -450,6 +466,7 @@ function renderPinned(): void {
       const note = st === 'other-branch' || st === 'missing' ? STATUS_TEXT[st] : undefined;
       return { id: p.id, title: p.title, date: formatDate(p.createdAt), note };
     });
+  checkHealth(placed);
   overlay.setBar(settings.pinnedBar ? items : [], state.chatId ? barFrame : null);
   track.set(state.chatId && settings.scrollMarkers ? markers(status) : [], scrollerRect);
   report(status);
@@ -457,6 +474,34 @@ function renderPinned(): void {
   if (hov) {
     const entry = state.entries.find((e) => e.el === hov);
     overlay.setHover(entry ? hov : null, entry ? !!pinFor(entry.info) : false);
+  }
+}
+
+// ---------- health check ----------
+
+/** When each problem was first seen; it is only reported once it has lasted HEALTH_GRACE_MS. */
+const healthSince = new Map<HealthProblem, number>();
+let healthTimer = 0;
+
+function checkHealth(buttonsPlaced: number): void {
+  const now = Date.now();
+  const seen = healthProblems({
+    onChat: !!state.chatId,
+    apiAnswers: state.conv && state.chatId === state.conv.chatId ? state.branch.filter((m) => m.sender === 'assistant').length : 0,
+    drawnAnswers: state.entries.length,
+    streaming: state.streaming,
+    buttonsWanted: settings.actionButton || settings.todoButton || settings.foldButtons,
+    buttonsPlaced,
+  });
+  for (const p of [...healthSince.keys()]) if (!seen.includes(p)) healthSince.delete(p);
+  for (const p of seen) if (!healthSince.has(p)) healthSince.set(p, now);
+  const lasting = seen.filter((p) => now - healthSince.get(p)! >= HEALTH_GRACE_MS);
+  // Look again once the newest problem's grace period is over, even if the page stays still.
+  clearTimeout(healthTimer);
+  if (lasting.length < seen.length) healthTimer = window.setTimeout(() => renderPinned(), HEALTH_GRACE_MS + 100);
+  if (lasting.join() !== state.health.join()) {
+    if (lasting.length) console.warn('[Supertools] claude.ai page changed:', lasting.join(', '));
+    state.health = lasting;
   }
 }
 
@@ -918,6 +963,7 @@ function setUsage(raw: unknown): void {
   state.usageAt = Date.now();
   if (!usage.length && state.usage.length) return; // keep last good numbers on a bad response
   state.usage = usage;
+  void warnAboutUsage(usage);
   updateGauge();
 }
 
@@ -927,6 +973,17 @@ setInterval(() => {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') void refreshUsage();
 });
+
+/** A one-time heads-up when a usage limit is nearly used (once per limit and reset, across tabs). */
+async function warnAboutUsage(usage: UsageWindow[]): Promise<void> {
+  if (!settings.gauge || extensionGone()) return;
+  const got = await chrome.storage.local.get(USAGE_WARNED_KEY);
+  const warned = (got[USAGE_WARNED_KEY] ?? {}) as Record<string, string>;
+  const w = usageToWarn(usage, warned);
+  if (!w) return;
+  await chrome.storage.local.set({ [USAGE_WARNED_KEY]: { ...warned, [w.key]: warnId(w) } });
+  overlay.toast(usageWarning(w), 8000);
+}
 
 async function fallbackFetch(chatId: string): Promise<void> {
   const out = await fetchConversation(chatId, state.orgId);
@@ -1157,7 +1214,7 @@ chrome.runtime.onMessage.addListener((msg: ToContent, _sender, sendResponse) => 
       void stepPin(msg.dir).then(() => sendResponse(true));
       return true;
     case 'get-pin-status':
-      sendResponse({ type: 'pin-status', chatId: state.chatId, statuses: statuses() } satisfies PinStatusReport);
+      sendResponse({ type: 'pin-status', chatId: state.chatId, statuses: statuses(), health: state.health } satisfies PinStatusReport);
       return false;
   }
   return false;

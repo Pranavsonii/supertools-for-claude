@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Supertools for Claude",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Pin answers, turn them into todos, fold long chats and search everything you saved on claude.ai. Not made by Anthropic.",
   "homepage_url": "https://pranavsoni.dev/supertools",
   "minimum_chrome_version": "116",

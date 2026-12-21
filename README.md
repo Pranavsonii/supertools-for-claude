@@ -44,11 +44,12 @@ Long chats bury the one answer you needed. Pin it once and it's always a click a
 
 ## Turn an answer into a todo list
 
-When Claude hands you a plan, keep it. One click turns the answer's lists, checklists and table rows into todos.
+When Claude hands you a plan, keep it. One click, or <kbd>Alt</kbd> + <kbd>T</kbd> (Mac: <kbd>Control</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd>) for the answer in the middle of the screen, turns the answer's lists, checklists and table rows into todos.
 
 - Items under headings like "This week" or "Next steps" come pre-ticked.
 - Untick, edit or add your own before saving. Nothing is saved until you say so.
 - Tick todos off in the side panel. Each one links back to the answer it came from.
+- Copy a chat's todos, or all of them, as a Markdown checklist to paste into Notion, GitHub, Obsidian or Todoist.
 - No AI is involved: it reads the answer's own structure, so it's instant and works offline.
 
 ![Turning an answer into todos with the review card](docs/media/make-todos.webp)
@@ -73,13 +74,14 @@ All your chats in one place, with the chat you have open at the top.
 - Add a note to any pin ("use this for the launch post"). It shows under the pin's title and is searchable.
 - Rename pins, copy an answer as Markdown, and clear finished todos.
 - Turn each on-page piece on or off in settings. <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> (Mac: <kbd>Control</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd>) opens the panel.
-- Back up every pin and todo to a JSON file, and import it again in another browser. Importing adds what's missing and keeps what's already there.
+- Back up every pin and todo to a JSON file, and import it again in another browser. Importing adds what's missing and keeps what's already there. A dot on the settings icon reminds you when your last backup is over 30 days old.
+- If claude.ai changes its page and Supertools can't find the answers or add its buttons, the panel says so instead of failing silently.
 
 <img src="docs/media/side-panel.webp" alt="The side panel: pins grouped by chat, the Todos tab and settings" width="360">
 
 ## Also in the box
 
-- **Context and usage at a glance:** a small pill above the reply box shows roughly how much of the context window the chat uses and how much of your usage limit is left. Hover it to see reset times.
+- **Context and usage at a glance:** a small pill above the reply box shows roughly how much of the context window the chat uses and how much of your usage limit is left. Hover it to see reset times. At 90% of a limit you get a one-time heads-up with when it resets.
 - **Knows about edits:** if you edit a message or regenerate an answer, the old pin says it's on another branch instead of jumping somewhere wrong.
 - **Pin count on the icon:** the toolbar icon shows how many pins the open chat has.
 
@@ -89,6 +91,7 @@ All your chats in one place, with the chat you have open at the top.
 | --- | --- | --- |
 | <kbd>Alt</kbd> + <kbd>P</kbd> | <kbd>Control</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> | Pin or unpin the answer in the middle of the screen |
 | <kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd> | <kbd>Control</kbd> + <kbd>Shift</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd> | Previous or next pin |
+| <kbd>Alt</kbd> + <kbd>T</kbd> | <kbd>Control</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> | Make todos from the answer in the middle of the screen |
 | <kbd>Alt</kbd> + <kbd>C</kbd> | <kbd>Control</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> | Fold or unfold all answers |
 | <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> | <kbd>Control</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd> | Open or close the side panel |
 

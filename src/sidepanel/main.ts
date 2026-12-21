@@ -1,7 +1,9 @@
 import { KEYS } from '../shared/keys';
 import { DOM, URLS } from '../selectors';
 import { extractActions } from '../shared/actions';
-import { backupFileName, buildBackup, describeMerge, MAX_BACKUP_BYTES, mergeBackup, parseBackup } from '../shared/backup';
+import { backupDue, backupFileName, buildBackup, describeMerge, LAST_BACKUP_KEY, lastBackupText, MAX_BACKUP_BYTES, mergeBackup, parseBackup } from '../shared/backup';
+import { todoOrder, todosChecklist } from '../shared/checklist';
+import { healthText, type HealthProblem } from '../shared/health';
 import { DEFAULT_SETTINGS, getSettings, onSettingsChanged, setSetting, SETTING_LABELS, type Settings } from '../shared/settings';
 import { STATUS_TEXT, type PinStatus } from '../shared/status';
 import {
@@ -54,8 +56,10 @@ const ui = {
   flags: new Map<string, string>(),
   /** An inline editor is open: don't re-render under it. */
   editing: false,
-  /** Live pin statuses reported by the open chat's tab. */
-  status: { chatId: null as string | null, map: {} as Record<string, PinStatus> },
+  /** Live pin statuses (and page problems) reported by the open chat's tab. */
+  status: { chatId: null as string | null, map: {} as Record<string, PinStatus>, health: [] as HealthProblem[] },
+  /** When the last export was made. */
+  lastBackup: undefined as number | undefined,
   /** Sections the user opened / closed, per view ("pins:<chatId>"). Unset = default. */
   expanded: new Map<string, boolean>(),
 };
@@ -63,8 +67,22 @@ const ui = {
 // ---------- data ----------
 
 async function loadData(): Promise<void> {
-  [ui.pins, ui.todos, ui.chats] = await Promise.all([getAllPins(), getAllTodos(), getChats()]);
+  let got: Record<string, unknown>;
+  [ui.pins, ui.todos, ui.chats, got] = await Promise.all([getAllPins(), getAllTodos(), getChats(), chrome.storage.local.get(LAST_BACKUP_KEY)]);
+  const last = got[LAST_BACKUP_KEY];
+  ui.lastBackup = typeof last === 'number' ? last : undefined;
 }
+
+/** When the oldest pin or todo was saved (undefined if there is none). */
+function oldestSaved(): number | undefined {
+  let oldest: number | undefined;
+  for (const list of [...Object.values(ui.pins), ...Object.values(ui.todos)]) {
+    for (const item of list) if (oldest === undefined || item.createdAt < oldest) oldest = item.createdAt;
+  }
+  return oldest;
+}
+
+const isBackupDue = () => backupDue(ui.lastBackup, oldestSaved());
 
 async function loadTab(): Promise<void> {
   [ui.tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -72,7 +90,7 @@ async function loadTab(): Promise<void> {
   if (tabId === undefined || !currentChatId()) return;
   try {
     const rep = await chrome.tabs.sendMessage<ToContent, PinStatusReport>(tabId, { type: 'get-pin-status' });
-    if (rep) ui.status = { chatId: rep.chatId, map: rep.statuses };
+    if (rep) ui.status = { chatId: rep.chatId, map: rep.statuses, health: rep.health ?? [] };
   } catch {
     /* content script not ready yet; it reports when it is */
   }
@@ -449,20 +467,47 @@ function renderTodos(q: string): void {
   for (const chatId of ids) {
     const { todos } = byId.get(chatId)!;
     // Open first (in the order they were added), done at the bottom.
-    const sorted = [...todos].sort((a, b) => Number(a.done) - Number(b.done) || a.createdAt - b.createdAt);
+    const sorted = [...todos].sort(todoOrder);
     const doneCount = todos.filter((t) => t.done).length;
-    const body = el('div', {}, el('ul', {}, ...sorted.map((t) => todoItem(t, terms))));
-    if (doneCount) {
-      const clear = el('button', { className: 'clear-done', type: 'button', textContent: `Clear ${doneCount} done` });
-      clear.addEventListener('click', () => void removeTodos(chatId, todos.filter((t) => t.done).map((t) => t.id)));
-      body.append(clear);
-    }
-    nodes.push(section('todos', chatId, chatTitleOf(chatId, todos[0].chatTitle), `${doneCount}/${todos.length}`, body));
+    const title = chatTitleOf(chatId, todos[0].chatTitle);
+    const foot = el('div', { className: 'todo-foot' }, linkBtn('Copy as checklist', () => void copyChecklist([{ title, todos }])));
+    if (doneCount) foot.append(linkBtn(`Clear ${doneCount} done`, () => void removeTodos(chatId, todos.filter((t) => t.done).map((t) => t.id))));
+    const body = el('div', {}, el('ul', {}, ...sorted.map((t) => todoItem(t, terms))), foot);
+    nodes.push(section('todos', chatId, title, `${doneCount}/${todos.length}`, body));
+  }
+  if (ids.length > 1) {
+    const all = ids.map((id) => ({ title: chatTitleOf(id, byId.get(id)!.todos[0].chatTitle), todos: byId.get(id)!.todos }));
+    const n = all.reduce((sum, g) => sum + g.todos.length, 0);
+    nodes.unshift(el('div', { className: 'list-tools' }, linkBtn(q ? `Copy ${n} shown as a checklist` : 'Copy all as a checklist', () => void copyChecklist(all))));
   }
   if (!ids.length) {
     nodes.push(empty(q ? 'No todos match your search.' : 'No todos yet. Click ☑ under a response to turn its lists and tables into todos.'));
   }
   list.replaceChildren(...nodes);
+}
+
+/** A small text button (under a chat's todos, above the list). */
+function linkBtn(text: string, onClick: () => void): HTMLButtonElement {
+  const b = el('button', { className: 'link-btn', type: 'button', textContent: text });
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+async function copyChecklist(groups: { title: string; todos: Todo[] }[]): Promise<void> {
+  const n = groups.reduce((sum, g) => sum + g.todos.length, 0);
+  try {
+    await navigator.clipboard.writeText(todosChecklist(groups));
+    setStatus(`Copied ${n} todo${n === 1 ? '' : 's'} as a Markdown checklist.`, 'info', 3500);
+  } catch {
+    setStatus("Couldn't copy to the clipboard. Try again.");
+  }
+}
+
+/** A note at the top of the list when the open chat's page couldn't be read properly. */
+function healthNote(): HTMLElement | null {
+  const cur = currentChatId();
+  const problem = cur && ui.status.chatId === cur ? ui.status.health[0] : undefined;
+  return problem ? el('div', { className: 'health', role: 'alert', textContent: healthText(problem, KEYS.pin) }) : null;
 }
 
 // ---------- Settings view ----------
@@ -483,6 +528,7 @@ async function exportBackup(): Promise<void> {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  await chrome.storage.local.set({ [LAST_BACKUP_KEY]: Date.now() });
   setStatus(`Exported ${pins} pin${pins === 1 ? '' : 's'} and ${todos} todo${todos === 1 ? '' : 's'}.`, 'info');
 }
 
@@ -515,10 +561,14 @@ function backupRow(): HTMLElement {
   exp.addEventListener('click', () => void exportBackup());
   const imp = el('button', { type: 'button', className: 'btn', textContent: 'Import' });
   imp.addEventListener('click', () => file.click());
+  const due = isBackupDue();
+  const last = el('span', { className: due ? 'hint due' : 'hint', textContent: lastBackupText(ui.lastBackup) });
+  if (due) last.append(' Everything is saved only in this browser, so export a copy now and then.');
   return el(
     'div',
     { className: 'backup' },
     el('span', { className: 'hint', textContent: 'Save all pins and todos to a file, or add them back from one. Importing keeps what is already here.' }),
+    last,
     el('div', { className: 'btns' }, exp, imp, file),
   );
 }
@@ -554,12 +604,17 @@ function render(): void {
   tabPins.setAttribute('aria-selected', String(ui.view === 'pins'));
   tabTodos.setAttribute('aria-selected', String(ui.view === 'todos'));
   tabSettings.setAttribute('aria-pressed', String(ui.view === 'settings'));
+  const due = isBackupDue();
+  tabSettings.classList.toggle('nudge', due);
+  tabSettings.title = tabSettings.ariaLabel = due ? 'Settings (time to back up your pins and todos)' : 'Settings';
   (search.parentElement as HTMLElement).hidden = ui.view === 'settings';
   search.placeholder = ui.view === 'todos' ? 'Search todos' : 'Search pins, notes and answers';
   const q = ui.query.trim().toLowerCase();
   if (ui.view === 'settings') renderSettings();
   else if (ui.view === 'todos') renderTodos(q);
   else renderPins(q);
+  const note = ui.view === 'settings' ? null : healthNote();
+  if (note) list.prepend(note);
 }
 
 // ---------- wiring ----------
@@ -582,7 +637,7 @@ onSettingsChanged((s) => {
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
-  if (Object.keys(changes).some((k) => k.startsWith(PIN_PREFIX) || k.startsWith(TODO_PREFIX) || k === CHATS_KEY)) {
+  if (Object.keys(changes).some((k) => k.startsWith(PIN_PREFIX) || k.startsWith(TODO_PREFIX) || k === CHATS_KEY || k === LAST_BACKUP_KEY)) {
     void loadData().then(render);
   }
 });
@@ -592,7 +647,7 @@ const refreshTab = () => void loadTab().then(render);
 // The open chat's tab reports pin statuses whenever its conversation data changes.
 chrome.runtime.onMessage.addListener((msg: PinStatusReport, sender) => {
   if (msg?.type !== 'pin-status' || sender.tab?.id !== ui.tab?.id) return;
-  ui.status = { chatId: msg.chatId, map: msg.statuses };
+  ui.status = { chatId: msg.chatId, map: msg.statuses, health: msg.health ?? [] };
   render();
 });
 chrome.tabs.onActivated.addListener(refreshTab);

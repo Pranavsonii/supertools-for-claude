@@ -98,22 +98,23 @@ function makeButton(kind: 'pin' | 'todo' | 'fold', copy: HTMLElement, handler: (
   });
   if (kind === 'todo') {
     btn.innerHTML = TODO_ICON;
-    btn.title = 'Make todos from this response';
+    btn.title = `Make todos from this response (${KEYS.todos})`;
     btn.setAttribute('aria-label', btn.title);
   }
   return btn;
 }
 
-/** Add / update / remove the row buttons. */
-export function syncActionButtons(targets: ActionTarget[] | null, responseSelector: string, handlers: ActionHandlers): void {
+/** Add / update / remove the row buttons. Returns how many responses have them. */
+export function syncActionButtons(targets: ActionTarget[] | null, responseSelector: string, handlers: ActionHandlers): number {
   if (!targets || (!handlers.onPin && !handlers.onTodos && !handlers.onFold)) {
     document.querySelectorAll(`[${ATTR}]`).forEach((b) => b.remove());
-    return;
+    return 0;
   }
   if (!handlers.onPin) document.querySelectorAll(`[${ATTR}="pin"]`).forEach((b) => b.remove());
   if (!handlers.onTodos) document.querySelectorAll(`[${ATTR}="todo"]`).forEach((b) => b.remove());
   if (!handlers.onFold) document.querySelectorAll(`[${ATTR}="fold"]`).forEach((b) => b.remove());
 
+  let placed = 0;
   for (const { el, pinned, folded } of targets) {
     const copy = copyButtonFor(el, responseSelector);
     if (!copy) continue;
@@ -122,6 +123,7 @@ export function syncActionButtons(targets: ActionTarget[] | null, responseSelect
     for (let i = 0; i < 3 && item.parentElement && item.parentElement.children.length < 2; i++) item = item.parentElement;
     const row = item.parentElement;
     if (!row) continue;
+    placed++;
     // Drop buttons left somewhere else for this response (e.g. in a code block's header by an older version).
     for (const stray of el.querySelectorAll(`[${ATTR}]`)) if (stray.parentElement !== row) stray.remove();
 
@@ -177,4 +179,5 @@ export function syncActionButtons(targets: ActionTarget[] | null, responseSelect
       }
     }
   }
+  return placed;
 }

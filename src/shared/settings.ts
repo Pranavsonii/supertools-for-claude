@@ -36,7 +36,7 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export const SETTING_LABELS: { key: keyof Settings; label: string; hint: string }[] = [
   { key: 'actionButton', label: 'Pin button under responses', hint: 'Next to Copy, 👍 and 👎' },
-  { key: 'todoButton', label: 'Todo button under responses', hint: 'Turns a response’s lists and tables into todos' },
+  { key: 'todoButton', label: 'Todo button under responses', hint: `Turns a response’s lists and tables into todos (${KEYS.todos} for the one in the middle of the screen)` },
   { key: 'foldButtons', label: 'Collapse responses', hint: `Collapse one response, or all of them so only your questions show (${KEYS.fold})` },
   { key: 'hoverButton', label: 'Floating pin button on hover', hint: `${KEYS.pin} pins either way` },
   { key: 'pinnedBar', label: 'Pinned bar', hint: 'Bar under the chat title, like WhatsApp' },

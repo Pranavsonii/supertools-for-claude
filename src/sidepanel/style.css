@@ -77,6 +77,12 @@ header {
 }
 .gear:hover { background: var(--hover); color: var(--fg); }
 .gear[aria-pressed='true'] { background: var(--active); color: var(--fg); }
+/* time to back up: a small dot on the gear */
+.gear { position: relative; }
+.gear.nudge::after {
+  content: ''; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 0 2px var(--bg);
+}
 
 .search { position: relative; }
 .search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--faint); pointer-events: none; }
@@ -191,11 +197,19 @@ mark { background: rgba(217, 119, 87, 0.22); color: inherit; border-radius: 2px;
 }
 .todo .tsrc:hover { color: var(--fg-2); text-decoration: underline; }
 .todo .actions { grid-column: 3; margin: -3px -4px 0 0; }
-.clear-done {
-  margin: 4px 0 0 8px; border: 0; background: none; color: var(--muted); font-size: 12.5px;
+.todo-foot { display: flex; flex-wrap: wrap; gap: 2px; margin: 4px 0 0 8px; }
+.list-tools { display: flex; justify-content: flex-end; margin: 0 4px 4px; }
+.link-btn {
+  border: 0; background: none; color: var(--muted); font: inherit; font-size: 12.5px;
   cursor: pointer; padding: 4px 6px; border-radius: 6px;
 }
-.clear-done:hover { background: var(--hover); color: var(--fg); }
+.link-btn:hover { background: var(--hover); color: var(--fg); }
+
+/* claude.ai changed its page: say so above the list */
+.health {
+  margin: 0 4px 10px; padding: 9px 11px; border-radius: 10px; font-size: 12.5px; line-height: 1.45;
+  border: 1px solid var(--line-strong); background: var(--card); color: var(--warn);
+}
 
 /* ---------- settings ---------- */
 .settings { display: flex; flex-direction: column; gap: 1px; padding: 0 2px; }
@@ -220,6 +234,7 @@ mark { background: rgba(217, 119, 87, 0.22); color: inherit; border-radius: 2px;
 .setting input:checked::after { transform: translateX(14px); }
 .backup { display: flex; flex-direction: column; gap: 8px; padding: 4px 10px 6px; }
 .backup .hint { color: var(--muted); font-size: 12.5px; }
+.backup .hint.due { color: var(--warn); }
 .backup .btns { display: flex; gap: 8px; }
 .btn {
   height: 32px; padding: 0 14px; border-radius: 8px; cursor: pointer; font-weight: 500;

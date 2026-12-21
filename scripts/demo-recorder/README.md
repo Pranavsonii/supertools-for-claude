@@ -17,7 +17,7 @@ python scripts/demo-recorder/record.py dist <out_dir> pin todos collapse panel
   check scripts that pick answers by count use it. `panel.py` seeds the side panel's pins and todos.
 - Scenes find answers by message id: `record.answer(i)` and `record.action(page, i, "pin")`.
 - Check scripts (each prints what it measured): `unpintest`, `codetest`, `blinktest`,
-  `failjump`, `backuptest`, `perftest <dist|none>`.
+  `failjump`, `backuptest`, `v11test` (health check, Alt+T, usage warning, checklist copy, backup dot), `perftest <dist|none>`.
 - To add a scene: write an `async def scene_x(ctx, ext)` in `record.py` and add it to `scenes`.
 - Copy the outputs (and a `-still.webp` frame for reduced motion) into
   `portfolio/supertools/media/`.

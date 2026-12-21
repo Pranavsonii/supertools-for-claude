@@ -70,3 +70,24 @@ export function formatReset(at: number | undefined, now = Date.now()): string {
 
 /** 'ok' under 70%, 'warn' to 90%, 'high' above. */
 export const level = (pct: number): 'ok' | 'warn' | 'high' => (pct >= 90 ? 'high' : pct >= 70 ? 'warn' : 'ok');
+
+// ---------- nearly-used warning ----------
+
+/** Warn once a limit reaches this much. */
+export const WARN_AT = 90;
+/** chrome.storage.local: limit key → which reset period we already warned about. */
+export const USAGE_WARNED_KEY = 'usageWarned';
+
+/** Which period of a limit this is: its reset time to the minute (or "open" if none is given). */
+export const warnId = (w: UsageWindow): string => (w.resetsAt ? String(Math.round(w.resetsAt / 60_000)) : 'open');
+
+/** The first limit at or above WARN_AT that hasn't been warned about in this period. */
+export function usageToWarn(usage: UsageWindow[], warned: Record<string, string>): UsageWindow | undefined {
+  return usage.find((w) => w.pct >= WARN_AT && warned[w.key] !== warnId(w));
+}
+
+export function usageWarning(w: UsageWindow, now = Date.now()): string {
+  const reset = formatReset(w.resetsAt, now);
+  const limit = /^weekly/i.test(w.label) ? w.label.replace(/^Weekly/, 'weekly') : w.label;
+  return `Heads up: ${Math.round(w.pct)}% of your ${limit} limit is used${reset ? `. It ${reset}` : ''}.`;
+}
