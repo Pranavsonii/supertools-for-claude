@@ -28,7 +28,7 @@ const CSS = `
 .btn:focus-visible { outline: 2px solid ${ACCENT}; outline-offset: 2px; }
 .badge { color: ${ACCENT}; opacity: .9; }
 .toast {
-  position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%);
+  position: fixed; z-index: 20; left: 50%; bottom: 96px; transform: translateX(-50%);
   max-width: min(480px, 90vw); padding: 10px 14px; border-radius: 10px;
   background: var(--toast-bg); color: var(--toast-fg); box-shadow: 0 4px 16px rgba(0,0,0,.25);
   opacity: 0; transition: opacity .2s ease;

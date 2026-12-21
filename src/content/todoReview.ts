@@ -9,7 +9,8 @@ export interface ReviewedItem {
 }
 
 const CSS = `
-.review-backdrop { position: fixed; inset: 0; display: none; pointer-events: auto; background: rgba(0,0,0,.18); }
+/* Above every other overlay piece (fold arrows, pinned bar, pill), whichever was added last. */
+.review-backdrop { position: fixed; inset: 0; z-index: 10; display: none; pointer-events: auto; background: rgba(0,0,0,.18); }
 .review-backdrop.show { display: block; }
 .review {
   position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
